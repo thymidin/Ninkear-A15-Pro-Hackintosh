@@ -1,0 +1,60 @@
+name: Release
+
+# Publishes a GitHub release when VERSION or RELEASE_NOTES.md changes on main.
+# - Tag name: content of VERSION (e.g. v1.1)
+# - Title: first line of RELEASE_NOTES.md (without "# ")
+# - Body: the rest of RELEASE_NOTES.md
+# - Asset: zip of the EFI folder
+# If the tag already exists, the job does nothing.
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION, RELEASE_NOTES.md]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version and notes
+        id: meta
+        run: |
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          head -n1 RELEASE_NOTES.md | sed 's/^# *//' > title.txt
+          tail -n +2 RELEASE_NOTES.md > body.md
+          echo "title=$(cat title.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Skip if the release already exists
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.meta.outputs.version }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release ${{ steps.meta.outputs.version }} already exists, nothing to do."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build EFI zip
+        if: steps.check.outputs.exists == 'false'
+        run: zip -qr -X "Ninkear-A15-Pro-EFI-${{ steps.meta.outputs.version }}.zip" EFI -x '*/._*' '*.DS_Store'
+
+      - name: Create release
+        if: steps.check.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.meta.outputs.version }}" \
+            "Ninkear-A15-Pro-EFI-${{ steps.meta.outputs.version }}.zip" \
+            --target "${{ github.sha }}" \
+            --title "${{ steps.meta.outputs.title }}" \
+            --notes-file body.md \
+            --latest
