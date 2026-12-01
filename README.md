@@ -37,7 +37,8 @@ For AirDrop and Handoff with the RTL8852BE, the fork **[Skensy/AirPort_RTW89](ht
 - [x] Trackpad gestures, keyboard, brightness keys
 - [x] Battery status
 - [x] CPU power management and sensors (with RyzenStatus, see [Post-install](#post-install))
-- [x] Sleep (`SSDT-GPRW` + `GPRW to XPRW` rename to stop instant wake)
+- [x] Sleep (S3) with `hibernatemode 0` (`SSDT-GPRW` + `GPRW to XPRW` rename to stop instant wake)
+- [ ] Hibernation (`hibernatemode 25`, or `3` with standby): does not resume, see [Sleep and hibernation](#sleep-and-hibernation)
 - [x] Card reader
 - [x] Dual boot with Linux (OpenLinuxBoot + ext4 driver)
 - [ ] AirDrop: not tested (no compatible device to test with)
@@ -84,9 +85,31 @@ SimpleHDA needs `Kernel > Quirks > DisableLinkeditJettison = True`, Lilu ≥ 1.7
 - Remove `-btleadv` before a macOS update (as recommended by the BTLEAdvFixup docs), then put it back.
 - If the incremental update fails with "Preparing the update failed", let System Settings download the **full installer** and install from it. That is what worked here for the Sequoia → Tahoe upgrade.
 
+### Sleep and hibernation
+
+Normal sleep (S3) works. **Hibernation does not**: after `hibernatemode 25` (or `3` once standby kicks in), the laptop powers back on into a fresh boot instead of restoring the session, and either reboots after the OpenCore picker or hangs during the kernel boot.
+
+What was tried without success on macOS Tahoe 26.7.3:
+
+- `Misc > Boot > HibernateMode` = `NVRAM` and `Auto`, with `HibernateSkipsPicker`
+- `Booter > Quirks > DiscardHibernateMap` = `True`
+- `RebuildAppleMemoryMap` = `False` + `EnableWriteUnprotector` = `True` (the combination used by another 5500U + NootedRed EFI on Sonoma)
+- HibernationFixup
+
+So hibernation is disabled in this EFI (`HibernateMode` = `None`, no HibernationFixup). Set macOS so that it never tries to hibernate:
+
+```
+sudo pmset -a hibernatemode 0 standby 0 autopoweroff 0
+sudo rm -f /var/vm/sleepimage
+```
+
+Trade-off: if the battery runs out completely during sleep, the open session is lost (which is what would happen anyway, since resume does not work).
+
 ### NVRAM
 
 `bluetoothExternalDongleFailed` and `bluetoothInternalControllerInfo` are in `NVRAM > Delete` so that a stale "dongle failed" flag cannot disable Bluetooth after a bad boot.
+
+If you dual boot Windows, avoid **Reset NVRAM** from the OpenCore picker: on this machine Windows then reports the Hello PIN as no longer available and it has to be recreated (sign in with your Microsoft account password, then Settings > Accounts > Sign-in options). To clear a single variable, use `sudo nvram -d <name>` in macOS or `NVRAM > Delete` in `config.plist` instead.
 
 ## SMBIOS
 
@@ -116,7 +139,7 @@ SimpleHDA needs `Kernel > Quirks > DisableLinkeditJettison = True`, Lilu ≥ 1.7
 
 ## Credits
 
-- [Acidanthera](https://github.com/acidanthera): [OpenCore](https://github.com/acidanthera/OpenCorePkg), [Lilu](https://github.com/acidanthera/Lilu), [VirtualSMC](https://github.com/acidanthera/VirtualSMC), [AppleALC](https://github.com/acidanthera/AppleALC), [RestrictEvents](https://github.com/acidanthera/RestrictEvents), [NVMeFix](https://github.com/acidanthera/NVMeFix), [HibernationFixup](https://github.com/acidanthera/HibernationFixup), [BrightnessKeys](https://github.com/acidanthera/BrightnessKeys), [VoodooPS2](https://github.com/acidanthera/VoodooPS2), [BlueToolFixup (BrcmPatchRAM)](https://github.com/acidanthera/BrcmPatchRAM)
+- [Acidanthera](https://github.com/acidanthera): [OpenCore](https://github.com/acidanthera/OpenCorePkg), [Lilu](https://github.com/acidanthera/Lilu), [VirtualSMC](https://github.com/acidanthera/VirtualSMC), [AppleALC](https://github.com/acidanthera/AppleALC), [RestrictEvents](https://github.com/acidanthera/RestrictEvents), [NVMeFix](https://github.com/acidanthera/NVMeFix), [BrightnessKeys](https://github.com/acidanthera/BrightnessKeys), [VoodooPS2](https://github.com/acidanthera/VoodooPS2), [BlueToolFixup (BrcmPatchRAM)](https://github.com/acidanthera/BrcmPatchRAM)
 - [steve12311/NootedRed](https://github.com/steve12311/NootedRed): the NootedRed fork used here, based on [ChefKissInc/NootedRed](https://github.com/ChefKissInc/NootedRed)
 - [ChefKissInc/ForgedInvariant](https://github.com/ChefKissInc/ForgedInvariant)
 - [retropineaple/ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm): ForbiddenItlwm and BTLEAdvFixup, based on [OpenIntelWireless/itlwm](https://github.com/OpenIntelWireless/itlwm) and laobamac's AirportItlwm for Tahoe
