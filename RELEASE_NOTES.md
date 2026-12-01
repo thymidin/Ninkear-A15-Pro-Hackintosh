@@ -1,16 +1,12 @@
-# v1.1 – Sleep fix, hibernation disabled
+# v1.2 – Faster Wi-Fi at boot, trackpad after Linux, BTLEAdvFixup 0.9.9
 
-### Changes since v1.0
-- **Hibernation disabled**: HibernationFixup removed, `Misc > Boot > HibernateMode` set to `None`. Hibernation (`hibernatemode 25`, or `3` with standby) does not resume on this machine; several OpenCore settings were tried without success (details in the [README](https://github.com/thymidin/Ninkear-A15-Pro-Hackintosh#sleep-and-hibernation)).
-- **Sleep (S3) works.** Recommended power settings after install:
-  ```
-  sudo pmset -a hibernatemode 0 standby 0 autopoweroff 0
-  sudo rm -f /var/vm/sleepimage
-  ```
-- README: note about **Reset NVRAM** on dual boot with Windows (the Windows Hello PIN has to be recreated afterwards).
+### Changes since v1.1
+- **Wi-Fi connects about 60 s sooner after boot (Tahoe).** ForbiddenItlwm-Tahoe is a custom build of 0.7.0-beta.1 with the boot/wake scan fix from [laobamac/itlwm PR #44](https://github.com/laobamac/itlwm/pull/44) (by deeveedee-git), ported to ForbiddenItlwm. See [retropineaple/ForbiddenItlwm#130](https://github.com/retropineaple/ForbiddenItlwm/issues/130).
+- **Trackpad works after rebooting from Linux.** Custom VoodooI2C (master) + VoodooI2CHID build that turns the Precision Touchpad's Surface/Button switches back on and sets Latency Mode to normal at start. Linux turns them off at shutdown, and before this the trackpad stayed dead in macOS until Windows was booted. See [VoodooI2C#597](https://github.com/VoodooI2C/VoodooI2C/issues/597).
+- **BTLEAdvFixup 0.9.9** for Tahoe (Sequoia stays on 0.9.8). Known open issue: [ForbiddenItlwm#133](https://github.com/retropineaple/ForbiddenItlwm/issues/133) (possible full wake at night after a Bluetooth stack restart); go back to 0.9.8 if you hit it.
+- **NootedRed** updated (steve12311 fork, 0.9.0 build).
+- README: new [Custom builds](https://github.com/thymidin/Ninkear-A15-Pro-Hackintosh#custom-builds) section, tip to hide the extra GRUB entry after a Debian update.
 
-Everything else is unchanged from v1.0 (macOS Sequoia 15 + Tahoe 26, NootedRed steve12311 fork, ForbiddenItlwm 0.7.0-beta.1, BTLEAdvFixup 0.9.8, SimpleHDA on Tahoe).
-
-**Before booting:** the SMBIOS is zeroed, generate your own `MacBookPro16,2` with [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS).
-
-Download: `Ninkear-A15-Pro-EFI-v1.1.zip` below (the full `EFI` folder).
+### Reminder
+- Generate your own SMBIOS before booting (`PlatformInfo` is zeroed).
+- Recommended power settings: `sudo pmset -a hibernatemode 0 standby 0 autopoweroff 0`

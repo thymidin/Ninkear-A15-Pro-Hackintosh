@@ -369,7 +369,7 @@
 				<key>BundlePath</key>
 				<string>BTLEAdvFixup-Tahoe.kext</string>
 				<key>Comment</key>
-				<string>BTLEAdvFixup 0.9.8 (Tahoe build) - macOS 26</string>
+				<string>BTLEAdvFixup 0.9.9 (Tahoe build) - macOS 26</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
@@ -513,7 +513,7 @@
 				<key>BundlePath</key>
 				<string>VoodooI2C.kext</string>
 				<key>Comment</key>
-				<string>V2.9.1</string>
+				<string>V2.9.1 (master 3e30404, custom build)</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
@@ -549,7 +549,7 @@
 				<key>BundlePath</key>
 				<string>VoodooI2CHID.kext</string>
 				<key>Comment</key>
-				<string>V1</string>
+				<string>V1 (custom build: PTP function switches + latency mode)</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
@@ -837,7 +837,7 @@
 				<key>BundlePath</key>
 				<string>ForbiddenItlwm-Tahoe.kext</string>
 				<key>Comment</key>
-				<string>ForbiddenItlwm 0.7.0-beta.1 (Tahoe build) - macOS 26</string>
+				<string>ForbiddenItlwm 0.7.0-beta.1 + boot scan fix (custom build, Tahoe) - macOS 26</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
