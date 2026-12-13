@@ -1,12 +1,10 @@
-# v1.3 – OpenCore 1.0.9, ForbiddenItlwm 0.7.0-beta.4, no more custom builds
+# v1.3.1 – RyzenStatus kexts 3.46.0, OpenCore 1.0.9 config fix
 
-### Changes since v1.2
-- **OpenCore 1.0.9** (nightly), with its drivers and OpenShell. New `UEFI > AppleInput > SimpleTextInputEx` key added (`Disabled`, the default).
-- **ForbiddenItlwm 0.7.0-beta.4** for Tahoe and Sequoia, and **BTLEAdvFixup 0.9.13** for both. The official Tahoe build replaces the v1.2 custom build.
-- **VoodooI2C / VoodooI2CHID nightly** (1b660b6). The trackpad fix after a reboot from Linux is now upstream ([VoodooI2CHID#86](https://github.com/VoodooI2C/VoodooI2CHID/pull/86) merged), so the custom build is gone. Also brings a GPIO interrupt fix (VoodooI2C#595).
-- **Nightly builds** of Lilu 1.7.3, VirtualSMC/SMCBatteryManager 1.3.9, AppleALC 1.9.9, NVMeFix 1.1.4, BrightnessKeys 1.0.4 and VoodooPS2 2.3.8.
-- **NootedRed** updated (steve12311 fork).
-- README: "Custom builds" section replaced by "Development builds".
+### Changes since v1.3
+- **AMDRyzenCPUPowerManagement and SMCAMDProcessor 3.46.0**, **AMDCCDScheduler 0.3.1**, from RyzenStatus 1.95.8. Update the RyzenStatus app to 1.95.8 too: the app and the kexts must come from the same release.
+- **config.plist**: added `PlatformInfo > Generic > DeviceColors` (empty, the default), required by OpenCore 1.0.9. Without it `ocvalidate` reports an error. v1.3 users: add this key or take this release.
+
+Everything else is as in [v1.3](https://github.com/thymidin/Ninkear-A15-Pro-Hackintosh/releases/tag/v1.3) (OpenCore 1.0.9, ForbiddenItlwm 0.7.0-beta.4, BTLEAdvFixup 0.9.13, nightly kexts).
 
 ### Reminder
 - Generate your own SMBIOS before booting (`PlatformInfo` is zeroed).
