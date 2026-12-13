@@ -11,9 +11,9 @@ OpenCore EFI for the **Ninkear A15 Pro** (AMD Ryzen 5 5500U, Radeon Vega 7 iGPU)
 | CPU | AMD Ryzen 5 5500U (Zen 2, 6C/12T) | AMD Vanilla kernel patches, AMDRyzenCPUPowerManagement, SMCAMDProcessor, ForgedInvariant |
 | iGPU | Radeon Vega 7 (Lucienne) | NootedRed (steve12311 fork) |
 | Audio | Realtek codec | AppleALC `layout-id 8` (Sequoia) + SimpleHDA (Tahoe) |
-| Wi-Fi | Intel AX210 (replaces the stock Realtek RTL8852BE, see below) | ForbiddenItlwm 0.7.0-beta.1 (AirportItlwm-based, with AWDL); custom Tahoe build, see [Custom builds](#custom-builds) |
-| Bluetooth | Intel AX210 | IntelBluetoothFirmware + BlueToolFixup + BTLEAdvFixup (0.9.9 Tahoe, 0.9.8 Sequoia) |
-| Trackpad | I2C HID | VoodooI2C + VoodooI2CHID (custom build, see [Custom builds](#custom-builds)) |
+| Wi-Fi | Intel AX210 (replaces the stock Realtek RTL8852BE, see below) | ForbiddenItlwm 0.7.0-beta.4 (AirportItlwm-based, with AWDL) |
+| Bluetooth | Intel AX210 | IntelBluetoothFirmware + BlueToolFixup + BTLEAdvFixup 0.9.13 |
+| Trackpad | I2C HID | VoodooI2C + VoodooI2CHID (nightly build, see [Development builds](#development-builds)) |
 | Keyboard | PS/2 | VoodooPS2Controller + BrightnessKeys |
 | NVMe | — | NVMeFix |
 | Card reader | — | Works out of the box |
@@ -40,7 +40,7 @@ For AirDrop and Handoff with the RTL8852BE, the fork **[Skensy/AirPort_RTW89](ht
 - [x] Sleep (S3) with `hibernatemode 0` (`SSDT-GPRW` + `GPRW to XPRW` rename to stop instant wake)
 - [ ] Hibernation (`hibernatemode 25`, or `3` with standby): does not resume, see [Sleep and hibernation](#sleep-and-hibernation)
 - [x] Card reader
-- [x] Dual boot with Linux (OpenLinuxBoot + ext4 driver), including the trackpad after rebooting from Linux (see [Custom builds](#custom-builds))
+- [x] Dual boot with Linux (OpenLinuxBoot + ext4 driver), including the trackpad after rebooting from Linux (see [Development builds](#development-builds))
 - [ ] AirDrop: not tested (no compatible device to test with)
 
 ## How the dual Sequoia/Tahoe setup works
@@ -74,9 +74,9 @@ So you can update from Sequoia to Tahoe without touching the EFI.
 
 ### Kext order
 
-`BlueToolFixup` → `BTLEAdvFixup` → `NootedRed` must stay in this order: BTLEAdvFixup and NootedRed both hook the same APFS function (`_apfs_vnop_verify`), and an earlier 0.9.9 build panicked here when NootedRed hooked it first ([retropineaple/ForbiddenItlwm#121](https://github.com/retropineaple/ForbiddenItlwm/issues/121)). The Tahoe build of BTLEAdvFixup 0.9.9 shipped here boots fine in this order with the included NootedRed. The Sequoia build is still 0.9.8.
+`BlueToolFixup` → `BTLEAdvFixup` → `NootedRed` must stay in this order: BTLEAdvFixup and NootedRed both hook the same APFS function (`_apfs_vnop_verify`), and an earlier 0.9.9 build panicked here when NootedRed hooked it first ([retropineaple/ForbiddenItlwm#121](https://github.com/retropineaple/ForbiddenItlwm/issues/121)). BTLEAdvFixup 0.9.13 boots fine in this order with the included NootedRed.
 
-Open issue with BTLEAdvFixup 0.9.9: [retropineaple/ForbiddenItlwm#133](https://github.com/retropineaple/ForbiddenItlwm/issues/133) (bluetoothd restarting its stack during a dark wake, which then fully wakes the Mac). If you see unexpected wakes at night, go back to 0.9.8.
+Possible issue first seen with BTLEAdvFixup 0.9.9: [retropineaple/ForbiddenItlwm#133](https://github.com/retropineaple/ForbiddenItlwm/issues/133) (bluetoothd restarting its stack during a dark wake, which then fully wakes the Mac). If you see unexpected wakes at night, report it there.
 
 ### SimpleHDA (Tahoe)
 
@@ -84,7 +84,7 @@ SimpleHDA needs `Kernel > Quirks > DisableLinkeditJettison = True`, Lilu ≥ 1.7
 
 ### Updating macOS
 
-- Remove `-btleadv` before a macOS update (as recommended by the BTLEAdvFixup docs), then put it back.
+- Remove `-btleadv` and its other flags (`-btleadvnodupfilter`, `-btleadvlocalkeys`, `-btleadvirklist`, if you added them) before a macOS update, as the ForbiddenItlwm README asks, then put them back.
 - If the incremental update fails with "Preparing the update failed", let System Settings download the **full installer** and install from it. That is what worked here for the Sequoia → Tahoe upgrade.
 
 ### Sleep and hibernation
@@ -140,12 +140,13 @@ If you dual boot Windows, avoid **Reset NVRAM** from the OpenCore picker: on thi
 - Once everything works: remove `-v` from boot-args, and optionally set `Misc > Boot > ShowPicker` to `False`.
 - **Debian/Ubuntu**: a GRUB update reinstalls `EFI/debian/` and OpenCore then shows an extra GRUB entry next to the OpenLinuxBoot one. To hide it (still reachable with Space), from Linux: `echo -n Auxiliary | sudo tee /boot/efi/EFI/debian/.contentVisibility`
 
-## Custom builds
+## Development builds
 
-Three kexts in this EFI are built from source with fixes that are not in a release yet:
+No custom builds are left in this EFI: every kext is an official release or a nightly build, unmodified.
 
-- **ForbiddenItlwm (Tahoe build)**: 0.7.0-beta.1 plus a port of the boot/wake part of [laobamac/itlwm PR #44](https://github.com/laobamac/itlwm/pull/44) (by deeveedee-git, [laobamac/itlwm#46](https://github.com/laobamac/itlwm/issues/46)). The driver reports itself available as soon as the firmware starts, and Wi-Fi scans sent while the firmware starts or restarts are held and run when it is ready, instead of being refused. Without it, Wi-Fi took about 60 s longer to connect after boot ([retropineaple/ForbiddenItlwm#130](https://github.com/retropineaple/ForbiddenItlwm/issues/130)). The Sequoia build is the stock 0.7.0-beta.1.
-- **VoodooI2C / VoodooI2CHID**: VoodooI2C master (3e30404) with VoodooI2CHID patched to turn the Precision Touchpad's Surface and Button switches back on and set Latency Mode to normal when it starts, as Windows does. Since 2025, Linux turns these off at every shutdown and the touchpad keeps them while powered, so after a reboot from Linux the trackpad was dead in macOS until Windows was booted. Upstream: [VoodooI2C/VoodooI2C#597](https://github.com/VoodooI2C/VoodooI2C/issues/597), [VoodooI2CHID#82](https://github.com/VoodooI2C/VoodooI2CHID/pull/82) (switches, merged) and [VoodooI2CHID#86](https://github.com/VoodooI2C/VoodooI2CHID/pull/86) (latency).
+- **OpenCore 1.0.9, Lilu 1.7.3, VirtualSMC/SMCBatteryManager 1.3.9, AppleALC 1.9.9, NVMeFix 1.1.4, BrightnessKeys 1.0.4, VoodooPS2 2.3.8**: nightly builds from [Dortania's build repo](https://dortania.github.io/builds/) (December 2026), ahead of the last tagged releases.
+- **VoodooI2C / VoodooI2CHID**: VoodooI2C nightly (1b660b6). It includes [VoodooI2CHID#82](https://github.com/VoodooI2C/VoodooI2CHID/pull/82) and [#86](https://github.com/VoodooI2C/VoodooI2CHID/pull/86), which turn the Precision Touchpad's Surface and Button switches back on and set Latency Mode to normal when it starts, as Windows does. Since 2025, Linux turns these off at every shutdown and the touchpad keeps them while powered, so after a reboot from Linux the trackpad was dead in macOS until Windows was booted ([VoodooI2C/VoodooI2C#597](https://github.com/VoodooI2C/VoodooI2C/issues/597)).
+- **ForbiddenItlwm 0.7.0-beta.4 and BTLEAdvFixup 0.9.13**: official release builds. The boot Wi-Fi delay that the v1.2 custom Tahoe build worked around ([retropineaple/ForbiddenItlwm#130](https://github.com/retropineaple/ForbiddenItlwm/issues/130)) is handled upstream.
 
 ## Credits
 
@@ -163,4 +164,4 @@ Three kexts in this EFI are built from source with fixes that are not in a relea
 - [corpnewt](https://github.com/corpnewt): USBMap, GenSMBIOS, SSDTTime
 - [Dortania OpenCore Install Guide](https://dortania.github.io/OpenCore-Install-Guide/)
 
-Kexts are redistributed under their own licenses; all are unmodified except the custom builds listed above. See each project for its terms (NootedRed and ForgedInvariant use ChefKiss's non-commercial license).
+Kexts are redistributed under their own licenses; all are unmodified. See each project for its terms (NootedRed and ForgedInvariant use ChefKiss's non-commercial license).
