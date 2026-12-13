@@ -2167,6 +2167,9 @@
 		<dict>
 			<key>AdviseFeatures</key>
 			<false/>
+			<key>DeviceColors</key>
+			<data>
+			</data>
 			<key>MLB</key>
 			<string>M0000000000000000</string>
 			<key>MaxBIOSVersion</key>
